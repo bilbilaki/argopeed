@@ -1,0 +1,6 @@
+.git
+.gitignore
+state
+downloads
+gopeed-storage
+*.log

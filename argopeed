@@ -1,0 +1,88 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+INSTALLER="${SCRIPT_DIR}/install-host-services.sh"
+if [[ ! -x "${INSTALLER}" && -x "/opt/argopeed/install-host-services.sh" ]]; then
+  INSTALLER="/opt/argopeed/install-host-services.sh"
+fi
+GOPEED_SERVICE="argopeed-gopeed.service"
+SYNC_SERVICE="argopeed-rclone-sync.service"
+
+run_sudo() {
+  if [[ "${EUID}" -eq 0 ]]; then
+    "$@"
+  else
+    sudo "$@"
+  fi
+}
+
+status_services() {
+  run_sudo systemctl --no-pager --full status "${GOPEED_SERVICE}" "${SYNC_SERVICE}" || true
+}
+
+start_services() {
+  run_sudo systemctl start "${GOPEED_SERVICE}" "${SYNC_SERVICE}"
+}
+
+stop_services() {
+  run_sudo systemctl stop "${SYNC_SERVICE}" "${GOPEED_SERVICE}"
+}
+
+restart_services() {
+  run_sudo systemctl restart "${GOPEED_SERVICE}" "${SYNC_SERVICE}"
+}
+
+install_services() {
+  run_sudo "${INSTALLER}" install
+}
+
+uninstall_services() {
+  run_sudo "${INSTALLER}" uninstall
+}
+
+menu() {
+  cat <<MENU
+
+argopeed menu:
+1) Install / Update host services (no container)
+2) Start services
+3) Stop services
+4) Restart services
+5) Service status
+6) Uninstall services
+7) Exit
+MENU
+}
+
+while true; do
+  menu
+  read -rp "Choose an option [1-7]: " choice
+
+  case "${choice}" in
+    1)
+      install_services
+      ;;
+    2)
+      start_services
+      ;;
+    3)
+      stop_services
+      ;;
+    4)
+      restart_services
+      ;;
+    5)
+      status_services
+      ;;
+    6)
+      uninstall_services
+      ;;
+    7)
+      exit 0
+      ;;
+    *)
+      echo "Invalid option"
+      ;;
+  esac
+done

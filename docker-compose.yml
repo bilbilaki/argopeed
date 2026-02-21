@@ -1,0 +1,36 @@
+services:
+  gopeed:
+    image: liwei2633/gopeed
+    container_name: gopeed
+    restart: unless-stopped
+    ports:
+      - "9999:9999"
+    environment:
+      GOPEED_USERNAME: admin
+      GOPEED_PASSWORD: "123"
+    volumes:
+      - ./downloads:/app/Downloads
+      - ./gopeed-storage:/app/storage
+
+  rclone-sync:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: gopeed-rclone-sync
+    restart: unless-stopped
+    depends_on:
+      - gopeed
+    environment:
+      GOPEED_API_URL: http://gopeed:9999/api/v1/tasks?status=done
+      POLL_INTERVAL: "20"
+      DOWNLOADS_DIR: /downloads
+      RCLONE_CONFIG: /etc/rclone/rclone.conf
+      RCLONE_OPTIONS_FILE: /etc/rclone/rclone_options.conf
+      STATE_FILE: /state/processed_tasks.txt
+      # Optional override if you don't want REMOTE_PATH from rclone_options.conf
+      # REMOTE_PATH: Ftp:/public_html/Aio
+    volumes:
+      - ./downloads:/downloads
+      - ./rclone.conf:/etc/rclone/rclone.conf:ro
+      - ./rclone_options.conf:/etc/rclone/rclone_options.conf:ro
+      - ./state:/state
